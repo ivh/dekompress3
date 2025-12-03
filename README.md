@@ -118,14 +118,17 @@ The returned data contains the following fields:
 Run the pytest-based test suite:
 
 ```bash
+# First-time setup
+uv sync
+
 # Run all unit tests
-uv run --with pytest python -m pytest tests/
+uv run python -m pytest tests/
 
 # Run with verbose output
-uv run --with pytest python -m pytest -v tests/
+uv run python -m pytest -v tests/
 
 # Run integration tests (requires VALD3 data files)
-uv run --with pytest python -m pytest --run-integration tests/
+uv run python -m pytest --run-integration tests/
 ```
 
 ### Demo Scripts
