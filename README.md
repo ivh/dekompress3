@@ -113,7 +113,24 @@ The returned data contains the following fields:
 
 ## Testing
 
-Run the test suite to verify installation:
+### Unit Tests
+
+Run the pytest-based test suite:
+
+```bash
+# Run all unit tests
+uv run pytest tests/
+
+# Run with verbose output
+uv run pytest -v tests/
+
+# Run integration tests (requires VALD3 data files)
+uv run pytest --run-integration tests/
+```
+
+### Demo Scripts
+
+The repository includes demo scripts for manual testing:
 
 ```bash
 uv run python test_vald3_decompress.py
@@ -121,11 +138,13 @@ uv run python test_wavelength_fix.py
 ```
 
 Tests include:
-- Basic decompression functionality
+- Module import and nanobind wrapper functionality
+- Error handling and input validation
+- Species code parsing
+- Wavelength conversion utilities
 - pandas DataFrame integration
-- Performance with different query sizes
+- Performance benchmarks
 - Data integrity verification
-- Wavelength conversion accuracy
 
 ## File Structure
 
@@ -137,8 +156,12 @@ dekompress3.git/
 │   ├── vald3_decompress.cpp # Nanobind wrapper
 │   └── unkompress3.c        # Original VALD3 C code
 ├── vald3_reader.py          # High-level Python interface
-├── test_vald3_decompress.py # Main test suite
-├── test_wavelength_fix.py   # Wavelength conversion tests
+├── tests/                   # Pytest test suite
+│   ├── conftest.py          # Pytest configuration
+│   ├── test_vald3_reader.py # Python wrapper tests
+│   └── test_nanobind_wrapper.py # C++ interface tests
+├── test_vald3_decompress.py # Demo/integration script
+├── test_wavelength_fix.py   # Wavelength conversion demo
 ├── debug_descriptor.py      # Debugging utility
 └── README.md                # This file
 ```
