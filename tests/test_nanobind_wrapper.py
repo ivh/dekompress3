@@ -111,8 +111,9 @@ class TestNanobindIntegration:
         reader.close()
 
     def test_nanobind_query_returns_data(self, vald3_test_files):
-        """Test that query_range returns spectral line count."""
+        """Test that query_range returns spectral line data as dict with arrays."""
         import vald3_decompress
+        import numpy as np
 
         data_file, desc_file = vald3_test_files
         reader = vald3_decompress.VALD3Reader(data_file, desc_file)
@@ -121,10 +122,30 @@ class TestNanobindIntegration:
             # Query hydrogen lines in visible range
             result = reader.query_range(4000.0, 7000.0, 10000)
 
-            # Currently returns just line count (int)
-            # TODO: Full data extraction not yet implemented in C++ wrapper
-            assert isinstance(result, int)
-            assert result > 0
+            # Should return a dict
+            assert isinstance(result, dict)
+
+            # Check nlines field
+            assert 'nlines' in result
+            nlines = result['nlines']
+            assert nlines > 0
+
+            # Check that key arrays are present and correct size
+            assert 'wavelength_vacuum' in result
+            assert 'species_code' in result
+            assert 'loggf' in result
+            assert 'e_lower' in result
+            assert 'e_upper' in result
+
+            # Verify array sizes match nlines
+            assert len(result['wavelength_vacuum']) == nlines
+            assert len(result['species_code']) == nlines
+            assert len(result['loggf']) == nlines
+
+            # Verify data types
+            assert result['wavelength_vacuum'].dtype == np.float64
+            assert result['species_code'].dtype == np.int32
+            assert result['loggf'].dtype == np.float32
 
         finally:
             reader.close()
@@ -137,15 +158,15 @@ class TestNanobindIntegration:
         reader = vald3_decompress.VALD3Reader(data_file, desc_file)
 
         try:
-            # First query - returns line count
-            nlines1 = reader.query_range(4000.0, 5000.0, 10000)
-            assert isinstance(nlines1, int)
-            assert nlines1 > 0
+            # First query - returns dict with data
+            result1 = reader.query_range(4000.0, 5000.0, 10000)
+            assert isinstance(result1, dict)
+            assert result1['nlines'] > 0
 
             # Second query (different range)
-            nlines2 = reader.query_range(6000.0, 7000.0, 10000)
-            assert isinstance(nlines2, int)
-            assert nlines2 > 0
+            result2 = reader.query_range(6000.0, 7000.0, 10000)
+            assert isinstance(result2, dict)
+            assert result2['nlines'] > 0
 
         finally:
             reader.close()

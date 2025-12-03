@@ -1,9 +1,12 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
+#include <nanobind/stl/string.h>
+#include <nanobind/stl/vector.h>
 #include <vector>
 #include <string>
 #include <memory>
 #include <cstring>
+#include <algorithm>
 
 // Include the original C decompression code
 extern "C" {
@@ -70,7 +73,7 @@ public:
         return 42;  // Simple test function
     }
 
-    int query_range(double wl_min, double wl_max, int max_lines = 1024) {
+    nb::dict query_range(double wl_min, double wl_max, int max_lines = 100000) {
         if (!is_open) {
             throw std::runtime_error("VALD3 file not open");
         }
@@ -79,8 +82,8 @@ public:
             throw std::runtime_error("Invalid wavelength range");
         }
 
-        // Use smaller, reasonable array sizes like the original Fortran code
-        const int ARRAY_SIZE = 1024;
+        // Use array size up to max_lines
+        const int ARRAY_SIZE = std::min(max_lines, 100000);
         std::vector<double> wl(ARRAY_SIZE);
         std::vector<int> element(ARRAY_SIZE);
         std::vector<float> j_low(ARRAY_SIZE), j_high(ARRAY_SIZE);
@@ -88,7 +91,7 @@ public:
         std::vector<float> loggf(ARRAY_SIZE);
         std::vector<float> gamrad(ARRAY_SIZE), gamst(ARRAY_SIZE), gamvw(ARRAY_SIZE);
         std::vector<float> lande_low(ARRAY_SIZE), lande_high(ARRAY_SIZE);
-        std::vector<char> str(ARRAY_SIZE * 210);
+        std::vector<char> str(ARRAY_SIZE * 210);  // 210 bytes per line for string data
 
         // Call the C function with proper parameters
         int nlines = ukread_(&file_handle, &wl_min, &wl_max,
@@ -102,7 +105,82 @@ public:
             throw std::runtime_error("Error reading VALD3 data. Error code: " + std::to_string(nlines));
         }
 
-        return nlines;
+        // Clamp nlines to array size
+        nlines = std::min(nlines, ARRAY_SIZE);
+
+        // Create Python dict to return
+        nb::dict result;
+        result["nlines"] = nlines;
+
+        if (nlines > 0) {
+            // Create numpy arrays and copy data
+            size_t shape[1] = {static_cast<size_t>(nlines)};
+
+            // Wavelength (double)
+            auto wl_array = nb::ndarray<nb::numpy, double, nb::shape<-1>>(
+                wl.data(), 1, shape);
+            result["wavelength_vacuum"] = wl_array;
+
+            // Species code (int32)
+            auto species_array = nb::ndarray<nb::numpy, int, nb::shape<-1>>(
+                element.data(), 1, shape);
+            result["species_code"] = species_array;
+
+            // log(gf) (float32)
+            auto loggf_array = nb::ndarray<nb::numpy, float, nb::shape<-1>>(
+                loggf.data(), 1, shape);
+            result["loggf"] = loggf_array;
+
+            // Energy levels (double)
+            auto e_lower_array = nb::ndarray<nb::numpy, double, nb::shape<-1>>(
+                e_low.data(), 1, shape);
+            result["e_lower"] = e_lower_array;
+
+            auto e_upper_array = nb::ndarray<nb::numpy, double, nb::shape<-1>>(
+                e_high.data(), 1, shape);
+            result["e_upper"] = e_upper_array;
+
+            // J quantum numbers (float32)
+            auto j_lower_array = nb::ndarray<nb::numpy, float, nb::shape<-1>>(
+                j_low.data(), 1, shape);
+            result["j_lower"] = j_lower_array;
+
+            auto j_upper_array = nb::ndarray<nb::numpy, float, nb::shape<-1>>(
+                j_high.data(), 1, shape);
+            result["j_upper"] = j_upper_array;
+
+            // Landé g-factors (float32)
+            auto lande_lower_array = nb::ndarray<nb::numpy, float, nb::shape<-1>>(
+                lande_low.data(), 1, shape);
+            result["lande_lower"] = lande_lower_array;
+
+            auto lande_upper_array = nb::ndarray<nb::numpy, float, nb::shape<-1>>(
+                lande_high.data(), 1, shape);
+            result["lande_upper"] = lande_upper_array;
+
+            // Damping constants (float32)
+            auto gamma_rad_array = nb::ndarray<nb::numpy, float, nb::shape<-1>>(
+                gamrad.data(), 1, shape);
+            result["gamma_rad"] = gamma_rad_array;
+
+            auto gamma_stark_array = nb::ndarray<nb::numpy, float, nb::shape<-1>>(
+                gamst.data(), 1, shape);
+            result["gamma_stark"] = gamma_stark_array;
+
+            auto gamma_vdw_array = nb::ndarray<nb::numpy, float, nb::shape<-1>>(
+                gamvw.data(), 1, shape);
+            result["gamma_vdw"] = gamma_vdw_array;
+
+            // String data (210 bytes per line: term designations, source, etc.)
+            // We'll return this as a single byte array for now
+            // The Python wrapper can parse it
+            size_t str_shape[1] = {static_cast<size_t>(nlines * 210)};
+            auto str_array = nb::ndarray<nb::numpy, char, nb::shape<-1>>(
+                str.data(), 1, str_shape);
+            result["string_data"] = str_array;
+        }
+
+        return result;
     }
 
     bool is_file_open() const {
@@ -121,7 +199,7 @@ NB_MODULE(vald3_decompress, m) {
              "Simple test function")
         .def("query_range", &VALD3Reader::query_range,
              "wl_min"_a, "wl_max"_a, "max_lines"_a = 100000,
-             "Query spectral lines in wavelength range [wl_min, wl_max] - returns number of lines")
+             "Query spectral lines in wavelength range [wl_min, wl_max] - returns dict with arrays")
         .def("is_open", &VALD3Reader::is_file_open,
              "Check if the VALD3 file is open")
         .def("close", &VALD3Reader::close,
