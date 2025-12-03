@@ -24,7 +24,7 @@ This module provides a high-performance Python interface to read VALD3 compresse
 
 ### Prerequisites
 
-- Python 3.8+
+- Python 3.12+
 - uv package manager (recommended) or pip
 - C++ compiler (for building the extension)
 
@@ -117,26 +117,30 @@ Run the test suite to verify installation:
 
 ```bash
 uv run python test_vald3_decompress.py
+uv run python test_wavelength_fix.py
 ```
 
-This will test:
+Tests include:
 - Basic decompression functionality
 - pandas DataFrame integration
 - Performance with different query sizes
 - Data integrity verification
+- Wavelength conversion accuracy
 
 ## File Structure
 
 ```
-vald3_decompress/
-├── pyproject.toml          # Modern Python project config
-├── CMakeLists.txt          # C++ build configuration
+dekompress3.git/
+├── pyproject.toml           # Modern Python project config
+├── CMakeLists.txt           # C++ build configuration
 ├── src/
 │   ├── vald3_decompress.cpp # Nanobind wrapper
-│   └── unkompress3.c       # Original VALD3 C code
-├── vald3_reader.py         # High-level Python interface
-├── test_vald3_decompress.py # Test suite
-└── README.md              # This file
+│   └── unkompress3.c        # Original VALD3 C code
+├── vald3_reader.py          # High-level Python interface
+├── test_vald3_decompress.py # Main test suite
+├── test_wavelength_fix.py   # Wavelength conversion tests
+├── debug_descriptor.py      # Debugging utility
+└── README.md                # This file
 ```
 
 ## Technical Details
@@ -181,10 +185,6 @@ The reader only decompresses blocks that contain the requested wavelength range:
 3. Make changes and add tests
 4. Run the test suite: `uv run python test_vald3_decompress.py`
 5. Submit a pull request
-
-## License
-
-MIT License - see LICENSE file for details.
 
 ## Acknowledgments
 
