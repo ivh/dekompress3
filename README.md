@@ -122,13 +122,13 @@ Run the pytest-based test suite:
 uv sync
 
 # Run all unit tests
-uv run python -m pytest tests/
+uv run pytest tests/
 
 # Run with verbose output
-uv run python -m pytest -v tests/
+uv run pytest -v tests/
 
 # Run integration tests (requires VALD3 data files)
-uv run python -m pytest --run-integration tests/
+uv run pytest --run-integration tests/
 ```
 
 ### Demo Scripts
