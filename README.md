@@ -119,13 +119,13 @@ Run the pytest-based test suite:
 
 ```bash
 # Run all unit tests
-uv run pytest tests/
+uv run --with pytest python -m pytest tests/
 
 # Run with verbose output
-uv run pytest -v tests/
+uv run --with pytest python -m pytest -v tests/
 
 # Run integration tests (requires VALD3 data files)
-uv run pytest --run-integration tests/
+uv run --with pytest python -m pytest --run-integration tests/
 ```
 
 ### Demo Scripts

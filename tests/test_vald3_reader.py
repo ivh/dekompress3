@@ -61,7 +61,8 @@ def test_species_code_parsing():
     """Test VALD species code parsing (ZZIIAA format)."""
     from vald3_reader import VALD3Reader
 
-    # Fe I (neutral iron): atomic number 26, ionization 0
+    # Fe II (singly ionized iron): atomic number 26, ionization 1
+    # Species code: 260100 = 26*10000 + 01*100 + 00
     info = VALD3Reader.get_species_info(None, 260100)
     assert info['atomic_number'] == 26
     assert info['element_symbol'] == 'Fe'
@@ -70,7 +71,8 @@ def test_species_code_parsing():
     assert info['display_name'] == 'Fe II'
 
     # H I (neutral hydrogen): atomic number 1, ionization 0
-    info = VALD3Reader.get_species_info(None, 100)
+    # Species code: 10000 = 1*10000 + 00*100 + 00
+    info = VALD3Reader.get_species_info(None, 10000)
     assert info['atomic_number'] == 1
     assert info['element_symbol'] == 'H'
     assert info['ionization'] == 0
@@ -78,6 +80,7 @@ def test_species_code_parsing():
     assert info['display_name'] == 'H I'
 
     # Ca II (singly ionized calcium): atomic number 20, ionization 1
+    # Species code: 200100 = 20*10000 + 01*100 + 00
     info = VALD3Reader.get_species_info(None, 200100)
     assert info['atomic_number'] == 20
     assert info['element_symbol'] == 'Ca'
